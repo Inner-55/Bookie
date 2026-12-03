@@ -58,7 +58,7 @@ Bookie/
 ├── Handlers/
 │   ├── DB_connection_handler.py
 │   ├── Login_handler.py
-│   └── Sign-Up_handler.py
+│   └── Sign_Up_handler.py
 ├── main.py
 ├── .env
 ├── .gitignore
