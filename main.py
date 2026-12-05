@@ -44,6 +44,5 @@ else:
                 print("Password must be at least 15 characters.")
                 exit(1)
             else:
-                signup = sign_up_tests.test_sign_up(firstname, lastname, email, password)
-                otp = sign_up_tests.test_generate_otp()
+                signup = sign_up.Sign_Up(firstname, lastname, email, password)
                 print(signup)

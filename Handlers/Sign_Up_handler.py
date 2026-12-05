@@ -20,9 +20,38 @@ smtp_port = int(os.getenv("SMTP_PORT"))
 smtp_user = os.getenv("SMTP_USERNAME")
 smtp_password = os.getenv("SMTP_PASSWORD")
 
+def OTP_GENERATOR():
+    otp = str(secrets.randbelow(1000000)).zfill(6)
+    return otp
+
+
+def EMAIL_GENERATOR(email, otp):
+    message = EmailMessage()
+
+    try:
+        with smtplib.SMTP(smtp_host, smtp_port) as server:
+            server.starttls()
+            server.login(smtp_user, smtp_password)
+
+            message["Subject"] = "Bookie - Email Verification"
+            message["From"] = "hello@demomailtrap.co"
+            message["To"] = email
+
+            message.set_content(
+                f"Hello! Your Bookie verification code is: {otp}"
+            )
+
+            server.send_message(message)
+
+        return True
+
+    except Exception as e:
+        print(f"Email sending failed: {e}")
+        return False
+
+
 def Sign_Up(firstname, lastname, email, password):
 
-    #runs a query that checks if email exisit in db
     cursor.execute(
         "SELECT * FROM members WHERE email = ?",
         (email,)
@@ -30,53 +59,34 @@ def Sign_Up(firstname, lastname, email, password):
 
     exisited_email = cursor.fetchone()
 
-    # if the query return matching data it won't let user sign in it will as to login
     if exisited_email is not None:
-        test_message = "Account already exists! Please log in."
-    else:
-        #if not exisit it will load everything
+        return "Account already exists! Please log in."
 
-        ph = PasswordHasher()
-        message = EmailMessage()
+    otp = OTP_GENERATOR()
 
-        #generate otp code
-        otp = str(secrets.randbelow(1000000)).zfill(6)
+    email_sent = EMAIL_GENERATOR(email, otp)
 
-        #send otp code to user
-        with smtplib.SMTP(smtp_host, smtp_port) as server:
-            server.starttls()
-            server.login(smtp_user, smtp_password)
+    if not email_sent:
+        return "Could not send verification email."
 
-            message["Subject"] = "Bookie - SMTP Test"
-            message["From"] = "hello@demomailtrap.co"
-            message["To"] = "mohammedalshahrani927@gmail.com"
+    user_otp = input("Enter your OTP: ")
 
-            message.set_content(
-                f"Hello! Your Bookie verification code is: {otp}"
-            )
+    if user_otp != otp:
+        return "Invalid OTP!"
 
-            server.send_message(message)
-            #validate otp code
-            check_otp = input("Please enter your OTP: ")
-            if check_otp == otp:
-                test_message = "OTP checked you're clear"
+    ph = PasswordHasher()
+    hashed_password = ph.hash(password)
 
-                hashed_password = ph.hash(password)
+    cursor.execute(
+        """
+        INSERT INTO members
+        (firstname, lastname, email, password, join_date)
+        VALUES (?, ?, ?, ?, DATE('now'))
+        """,
+        (firstname, lastname, email, hashed_password)
+    )
 
-                #if user otp is same as generated otp code then insert user
-                cursor.execute(
-                    """
-                    INSERT INTO members (firstname, lastname, email, password, join_date)
-                    VALUES (?, ?, ?, ?, DATE ('now'))
-                    """,
-                    (firstname, lastname, email, hashed_password)
-                )
+    conn.commit()
+    conn.close()
 
-                conn.commit()
-                conn.close()
-            else:
-                # if not return "OTP was not correct" and close
-                test_message = "OTP was not correct"
-
-
-    return test_message
+    return "User Inserted Successfully!"
