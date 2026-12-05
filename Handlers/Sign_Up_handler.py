@@ -1,7 +1,12 @@
+from http import server
+
 from Handlers import DB_connection_handler
-from argon2 import PasswordHasher as ph
+from argon2 import PasswordHasher as ph, PasswordHasher
 from dotenv import load_dotenv
+import smtplib
+from email.message import EmailMessage
 import os
+import secrets
 
 current_file = os.path.realpath(__file__)
 bookie_root = os.path.dirname(os.path.dirname(current_file))
@@ -17,49 +22,61 @@ smtp_password = os.getenv("SMTP_PASSWORD")
 
 def Sign_Up(firstname, lastname, email, password):
 
-    return "Input validation successful."
+    #runs a query that checks if email exisit in db
+    cursor.execute(
+        "SELECT * FROM members WHERE email = ?",
+        (email,)
+    )
 
-#testing
-def test_env():
+    exisited_email = cursor.fetchone()
 
-    test_score = 0
-    try:
-        assert smtp_host is not None or smtp_host is not None
-        print("Pass")
-        test_score += 1
-    except AssertionError:
-        test_score -= 1
-        print("SMTP_HOST and/or SMTP_PORT are required.")
-        exit(1)
+    # if the query return matching data it won't let user sign in it will as to login
+    if exisited_email is not None:
+        test_message = "Account already exists! Please log in."
+    else:
+        #if not exisit it will load everything
 
-    try:
-        assert smtp_port is not None or smtp_port is not None
-        print("Pass")
-        test_score += 1
-    except AssertionError:
-        test_score -= 1
-        print("SMTP_PORT are required.")
-        exit(1)
+        ph = PasswordHasher()
+        message = EmailMessage()
 
-    try:
-        assert smtp_user is not None or smtp_user is not None
-        print("Pass")
-        test_score += 1
-    except AssertionError:
-        test_score -= 1
-        print("SMTP_USERNAME and SMTP_PASSWORD are required.")
-        exit(1)
+        #generate otp code
+        otp = str(secrets.randbelow(1000000)).zfill(6)
 
-    try:
-        assert smtp_password is not None or smtp_password is not None
-        print("Pass")
-        test_score += 1
-    except AssertionError:
-        test_score -= 1
-        print("SMTP_PASSWORD are required.")
-        exit(1)
+        #send otp code to user
+        with smtplib.SMTP(smtp_host, smtp_port) as server:
+            server.starttls()
+            server.login(smtp_user, smtp_password)
 
-    if test_score == 4:
-        return f"Testing completed {test_score}/4 passed"
-    else :
-        return f"Testing completed {test_score}/4 failed"
+            message["Subject"] = "Bookie - SMTP Test"
+            message["From"] = "hello@demomailtrap.co"
+            message["To"] = "mohammedalshahrani927@gmail.com"
+
+            message.set_content(
+                f"Hello! Your Bookie verification code is: {otp}"
+            )
+
+            server.send_message(message)
+            #validate otp code
+            check_otp = input("Please enter your OTP: ")
+            if check_otp == otp:
+                test_message = "OTP checked you're clear"
+
+                hashed_password = ph.hash(password)
+
+                #if user otp is same as generated otp code then insert user
+                cursor.execute(
+                    """
+                    INSERT INTO members (firstname, lastname, email, password, join_date)
+                    VALUES (?, ?, ?, ?, DATE ('now'))
+                    """,
+                    (firstname, lastname, email, hashed_password)
+                )
+
+                conn.commit()
+                conn.close()
+            else:
+                # if not return "OTP was not correct" and close
+                test_message = "OTP was not correct"
+
+
+    return test_message
