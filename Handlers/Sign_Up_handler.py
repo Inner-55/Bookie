@@ -1,5 +1,3 @@
-from http import server
-
 from Handlers import DB_connection_handler
 from argon2 import PasswordHasher as ph, PasswordHasher
 from dotenv import load_dotenv
