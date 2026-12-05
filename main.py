@@ -1,11 +1,13 @@
 from Handlers import Sign_Up_handler as sign_up
+from Handlers import DB_connection_handler as db_connection
+from tests import sign_up_tests as sign_up_tests
 
-#print(Sign_Up_handler.test_env())
+# print(sign_up.test_env())
 
 #testing
 
 
-
+# db_connection.connect_db()
 firstname = input("Enter your first name: ").strip()
 
 if not firstname:
@@ -42,6 +44,6 @@ else:
                 print("Password must be at least 15 characters.")
                 exit(1)
             else:
-                print("Input validation successful.")
-
-signup = sign_up.Sign_Up(firstname,lastname,email,password)
+                signup = sign_up_tests.test_sign_up(firstname, lastname, email, password)
+                otp = sign_up_tests.test_generate_otp()
+                print(signup)
