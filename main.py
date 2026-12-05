@@ -44,5 +44,5 @@ else:
                 print("Password must be at least 15 characters.")
                 exit(1)
             else:
-                signup = sign_up.Sign_Up(firstname, lastname, email, password)
+                signup = sign_up.SIGN_UP(firstname, lastname, email, password)
                 print(signup)
