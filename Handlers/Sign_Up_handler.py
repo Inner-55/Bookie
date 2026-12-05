@@ -50,7 +50,7 @@ def EMAIL_GENERATOR(email, otp):
         return False
 
 
-def Sign_Up(firstname, lastname, email, password):
+def SIGN_UP(firstname, lastname, email, password):
 
     cursor.execute(
         "SELECT * FROM members WHERE email = ?",
