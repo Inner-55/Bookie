@@ -1,82 +1,111 @@
 from Handlers import DB_connection_handler
-from argon2 import PasswordHasher as ph, PasswordHasher
+from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError
 from dotenv import load_dotenv
-import smtplib
 from email.message import EmailMessage
 import os
 import secrets
+import smtplib
 
 
+# Initialize Argon2 correctly
+ph = PasswordHasher()
+
+# Load environment variables
 current_file = os.path.realpath(__file__)
 bookie_root = os.path.dirname(os.path.dirname(current_file))
 env_path = os.path.join(bookie_root, ".env")
 load_dotenv(dotenv_path=env_path)
-conn = DB_connection_handler.connect_db()
-cursor = conn.cursor()
 
 smtp_host = os.getenv("SMTP_HOST")
-smtp_port = int(os.getenv("SMTP_PORT"))
+smtp_port = int(os.getenv("SMTP_PORT", "587"))
 smtp_user = os.getenv("SMTP_USERNAME")
 smtp_password = os.getenv("SMTP_PASSWORD")
 
+
 def OTP_GENERATOR():
-    otp = str(secrets.randbelow(1000000)).zfill(6)
-    return otp
+    return str(secrets.randbelow(1_000_000)).zfill(6)
 
 
 def LOGIN_EMAIL(email, otp):
     message = EmailMessage()
-    with smtplib.SMTP(smtp_host, smtp_port) as server:
+    message["Subject"] = "Bookie - Email Verification"
+    message["From"] = "hello@demomailtrap.co"
+    message["To"] = email
+
+    message.set_content(
+        f"Hello! Your Bookie verification code is: {otp}\n"
+        "This code expires in 5 minutes."
+    )
+
+    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
         server.starttls()
         server.login(smtp_user, smtp_password)
-
-        message["Subject"] = "Bookie - Email Verification"
-        message["From"] = "hello@demomailtrap.co"
-        message["To"] = email
-
-        message.set_content(
-            f"Hello! Your Bookie verification code is: {otp}"
-        )
-
         server.send_message(message)
 
 
-
 def LOGIN(email, password):
+    """
+    Checks the member's email and password.
+    Sends an OTP if the credentials are correct.
 
-    cursor.execute(
-        "SELECT password FROM members WHERE email = ?",
-        (email,)
-    )
+    The OTP is returned internally to the API so it can
+    verify the second login step. Do not send it to the frontend.
+    """
 
-    registered_password = cursor.fetchone()
+    conn = DB_connection_handler.connect_db()
 
-    # Check if email exists
-    if registered_password is None:
-        return "Email not found. Please retype your email or create a new account."
-
-    # Get stored password hash
-    registered_password = registered_password[0]
-
-    # Step 3: Verify the password
     try:
-        ph.verify(registered_password, password)
+        cursor = conn.cursor()
 
-    except VerifyMismatchError:
-        return "Wrong password."
+        cursor.execute(
+            "SELECT member_id, password FROM members WHERE email = ?",
+            (email,)
+        )
 
-    except VerificationError:
-        return "Password verification failed."
+        member = cursor.fetchone()
 
-    # Generate and send OTP
-    otp = OTP_GENERATOR()
-    LOGIN_EMAIL(email, otp)
+        if member is None:
+            return {
+                "success": False,
+                "message": "Email not found. Please retype your email or create an account."
+            }
 
-    # Check OTP
-    user_otp = input("Please enter the OTP: ")
+        member_id, stored_password_hash = member
 
-    if user_otp != otp:
-        return "Wrong OTP."
+        try:
+            ph.verify(stored_password_hash, password)
 
-    return "OTP verified. Welcome back!"
+        except VerifyMismatchError:
+            return {
+                "success": False,
+                "message": "Wrong password."
+            }
+
+        except VerificationError:
+            return {
+                "success": False,
+                "message": "Password verification failed."
+            }
+
+        # Generate and send the OTP
+        otp = OTP_GENERATOR()
+
+        try:
+            LOGIN_EMAIL(email, otp)
+        except Exception:
+            return {
+                "success": False,
+                "message": "We couldn't send your verification email. Please try again."
+            }
+
+        # Return the OTP only to the API, never directly to the browser.
+        return {
+            "success": True,
+            "member_id": member_id,
+            "email": email,
+            "otp": otp
+        }
+
+    finally:
+        conn.close()
