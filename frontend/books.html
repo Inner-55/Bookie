@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bookie | Catalogue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=rent-catalogue-2">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="books.html">bookie<span>.</span></a><nav><a href="books.html">Catalogue</a><a href="member.html">My card</a><button class="text-button" id="logout-button" type="button">Sign out</button></nav></header>
+<main class="content catalogue-content">
+  <div class="catalogue-heading"><div><p class="eyebrow">THE BOOKIE COLLECTION</p><h1 class="page-title">Find your next read.</h1><p class="muted">A little shelf of stories, ideas, and new perspectives.</p></div></div>
+  <div class="catalogue-tools"><label class="search-wrap"><span>⌕</span><input id="book-search" type="search" placeholder="Search title, author, or category…" aria-label="Search books"></label><span class="catalogue-count" id="book-count">Loading collection…</span></div>
+  <p class="message" id="books-message" role="status"></p><div class="book-grid" id="book-list"></div>
+</main>
+<footer>© 2026 Bookie Library <span>Thoughtfully made for readers.</span></footer>
+<div class="modal-backdrop" id="book-modal" hidden><section class="book-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" type="button" data-close-modal aria-label="Close">×</button><div id="book-modal-content"></div></section></div>
+<script src="js/api.js?v=rent-catalogue-2"></script><script src="js/books.js?v=rent-catalogue-2"></script>
+</body></html>

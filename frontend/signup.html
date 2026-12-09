@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bookie | Create account</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="index.html">bookie<span>.</span></a><span class="top-note">A little more room for stories</span></header>
+  <main class="auth-layout">
+    <section class="intro"><p class="eyebrow">A NEW CHAPTER BEGINS</p><h1>Find your<br>next story.</h1><p class="lead">Create your Bookie account and make yourself at home in the library.</p></section>
+    <section class="panel">
+      <p class="eyebrow">BECOME A MEMBER</p><h2>Create an account</h2><p class="muted">Enter your details to get started.</p>
+      <form id="signup-form">
+        <label for="firstname">First name</label><input id="firstname" name="firstname" autocomplete="given-name" required>
+        <label for="lastname">Last name</label><input id="lastname" name="lastname" autocomplete="family-name" required>
+        <label for="signup-email">Email address</label><input id="signup-email" name="email" type="email" autocomplete="email" required>
+        <label for="signup-password">Password</label><input id="signup-password" name="password" type="password" minlength="15" autocomplete="new-password" required>
+        <button class="primary" type="submit"><span>Create account</span><span>→</span></button>
+        <p class="message" id="signup-message" role="status" aria-live="polite"></p>
+      </form>
+      <p class="switch">Already a member? <a href="index.html">Sign in</a></p>
+    </section>
+  </main>
+  <footer>© 2026 Bookie Library <span>Thoughtfully made for readers.</span></footer>
+  <script src="js/api.js"></script><script src="js/signup.js"></script>
+</body>
+</html>
